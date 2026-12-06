@@ -20,8 +20,9 @@ import java.util.stream.IntStream;
 public class LevelData extends SavedData {
     private static final String NAME = "arbcraft_levels";
     private static final int BLOCKS_PER_EXPLORATION_XP = 16;
+    private static final int MAX_XP_REQUIREMENT = 7_500;
     private static final int[] XP_REQUIREMENTS = IntStream
-            .iterate(100, xp -> xp < Integer.MAX_VALUE, LevelData::nextXpRequirement)
+            .iterate(100, xp -> xp < MAX_XP_REQUIREMENT, LevelData::nextXpRequirement)
             .toArray();
 
     public record Entry(int level, int xp, boolean talentUnlocked) {
@@ -50,13 +51,13 @@ public class LevelData extends SavedData {
 
     /** XP required to go from `level` to `level + 1`. */
     public static int xpForNext(int level) {
-        return level < XP_REQUIREMENTS.length ? XP_REQUIREMENTS[Math.max(0, level)] : Integer.MAX_VALUE;
+        return level < XP_REQUIREMENTS.length ? XP_REQUIREMENTS[Math.max(0, level)] : MAX_XP_REQUIREMENT;
     }
 
     private static int nextXpRequirement(int previous) {
         // Round the one-percent increase up because XP is earned in whole points.
-        long percentageIncrease = Math.ceilDiv((long) previous, 100L);
-        return (int) Math.min(Integer.MAX_VALUE, previous + 10L + percentageIncrease);
+        int percentageIncrease = Math.ceilDiv(previous, 100);
+        return Math.min(MAX_XP_REQUIREMENT, previous + 10 + percentageIncrease);
     }
 
     /** Adds xp, handles multiple level-ups, marks data dirty. Returns levels gained. */
@@ -66,16 +67,23 @@ public class LevelData extends SavedData {
         }
         PlayerProgress player = players.computeIfAbsent(id, key -> new PlayerProgress());
         Entry entry = player.skills.getOrDefault(skill, Entry.INITIAL);
-        int level = entry.level();
-        long xp = (long) entry.xp() + amount;
-        while (level < Integer.MAX_VALUE && xp >= xpForNext(level)) {
-            xp -= xpForNext(level);
+        Entry updated = advance(entry.level(), (long) entry.xp() + amount, entry.talentUnlocked());
+        player.skills.put(skill, updated);
+        setDirty();
+        return updated.level() - entry.level();
+    }
+
+    private static Entry advance(int level, long xp, boolean talentUnlocked) {
+        while (level < XP_REQUIREMENTS.length && xp >= XP_REQUIREMENTS[level]) {
+            xp -= XP_REQUIREMENTS[level];
             level++;
         }
-        int progress = (int) Math.min(xp, xpForNext(level) - 1L);
-        player.skills.put(skill, new Entry(level, progress, entry.talentUnlocked()));
-        setDirty();
-        return level - entry.level();
+        if (level >= XP_REQUIREMENTS.length) {
+            int levelsGained = (int) Math.min(xp / MAX_XP_REQUIREMENT, Integer.MAX_VALUE - level);
+            level += levelsGained;
+            xp -= (long) levelsGained * MAX_XP_REQUIREMENT;
+        }
+        return new Entry(level, (int) Math.min(xp, xpForNext(level) - 1L), talentUnlocked);
     }
 
     public boolean unlockTalent(UUID id, Skill skill, int requiredLevel) {
@@ -156,7 +164,7 @@ public class LevelData extends SavedData {
 
     private static Entry loadEntry(CompoundTag tag) {
         int level = Math.max(0, tag.getInt("level"));
-        int xp = Math.clamp(tag.getInt("xp"), 0, xpForNext(level) - 1);
-        return new Entry(level, xp, tag.getBoolean("talentUnlocked"));
+        int xp = Math.max(0, tag.getInt("xp"));
+        return advance(level, xp, tag.getBoolean("talentUnlocked"));
     }
 }
