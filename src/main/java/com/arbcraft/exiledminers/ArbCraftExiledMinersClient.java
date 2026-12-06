@@ -11,17 +11,26 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
 @Mod(value = ArbCraftExiledMiners.MODID, dist = Dist.CLIENT)
 // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
 @EventBusSubscriber(modid = ArbCraftExiledMiners.MODID, value = Dist.CLIENT)
 public class ArbCraftExiledMinersClient {
+    private static final ModConfigSpec.Builder CLIENT_CONFIG = new ModConfigSpec.Builder();
+    private static final ModConfigSpec.BooleanValue SHOW_MINING_HUD = CLIENT_CONFIG
+            .comment("Show the mining level and XP progress on the HUD.")
+            .define("showMiningHud", true);
+    private static final ModConfigSpec CLIENT_SPEC = CLIENT_CONFIG.build();
+
     public ArbCraftExiledMinersClient(ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC);
         // Allows NeoForge to create a config screen for this mod's configs.
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
         // Do not forget to add translations for your config options to the en_us.json file.
@@ -44,7 +53,7 @@ public class ArbCraftExiledMinersClient {
     private static void renderMiningHud(GuiGraphics graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.screen != null || minecraft.options.hideGui
-                || minecraft.getDebugOverlay().showDebugScreen()) {
+                || minecraft.getDebugOverlay().showDebugScreen() || !SHOW_MINING_HUD.getAsBoolean()) {
             return;
         }
 
