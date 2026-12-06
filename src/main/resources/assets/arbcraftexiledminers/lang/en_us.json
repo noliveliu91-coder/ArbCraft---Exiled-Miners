@@ -1,0 +1,13 @@
+{
+  "itemGroup.arbcraftexiledminers": "Example Mod Tab",
+  "block.arbcraftexiledminers.example_block": "Example Block",
+  "item.arbcraftexiledminers.example_item": "Example Item",
+
+  "arbcraftexiledminers.configuration.title": "ArbCraft - Exiled Miners Configs",
+  "arbcraftexiledminers.configuration.section.arbcraftexiledminers.common.toml": "ArbCraft - Exiled Miners Configs",
+  "arbcraftexiledminers.configuration.section.arbcraftexiledminers.common.toml.title": "ArbCraft - Exiled Miners Configs",
+  "arbcraftexiledminers.configuration.items": "Item List",
+  "arbcraftexiledminers.configuration.logDirtBlock": "Log Dirt Block",
+  "arbcraftexiledminers.configuration.magicNumberIntroduction": "Magic Number Text",
+  "arbcraftexiledminers.configuration.magicNumber": "Magic Number"
+}
