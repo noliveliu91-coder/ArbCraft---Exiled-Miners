@@ -6,16 +6,21 @@
   "arbcraftexiledminers.configuration.title": "ArbCraft - Exiled Miners Configs",
   "arbcraftexiledminers.configuration.section.arbcraftexiledminers.common.toml": "ArbCraft - Exiled Miners Configs",
   "arbcraftexiledminers.configuration.section.arbcraftexiledminers.common.toml.title": "ArbCraft - Exiled Miners Configs",
-  "arbcraftexiledminers.configuration.section.arbcraftexiledminers.client.toml": "Mining HUD",
-  "arbcraftexiledminers.configuration.section.arbcraftexiledminers.client.toml.title": "Mining HUD Settings",
-  "arbcraftexiledminers.configuration.showMiningHud": "Show Mining HUD",
+  "arbcraftexiledminers.configuration.section.arbcraftexiledminers.client.toml": "Skills HUD",
+  "arbcraftexiledminers.configuration.section.arbcraftexiledminers.client.toml.title": "Skills HUD Settings",
+  "arbcraftexiledminers.configuration.showMiningHud": "Show Skills HUD",
   "arbcraftexiledminers.configuration.items": "Item List",
   "arbcraftexiledminers.configuration.logDirtBlock": "Log Dirt Block",
   "arbcraftexiledminers.configuration.magicNumberIntroduction": "Magic Number Text",
   "arbcraftexiledminers.configuration.magicNumber": "Magic Number",
 
-  "arbcraftexiledminers.level.title": "Mining Level %s",
+  "arbcraftexiledminers.skill.mining": "Mining",
+  "arbcraftexiledminers.skill.fighting": "Fighting",
+  "arbcraftexiledminers.skill.adventuring": "Adventuring",
+  "arbcraftexiledminers.skill.archery": "Archery",
+
+  "arbcraftexiledminers.level.title": "%s Level %s",
   "arbcraftexiledminers.level.xp": "%s / %s XP",
-  "arbcraftexiledminers.level.status": "Mining Level %s (%s / %s XP)",
-  "arbcraftexiledminers.level.up": "Mining level up! You reached Level %s."
+  "arbcraftexiledminers.level.status": "%s Level %s (%s / %s XP)",
+  "arbcraftexiledminers.level.up": "%s level up! You reached Level %s."
 }

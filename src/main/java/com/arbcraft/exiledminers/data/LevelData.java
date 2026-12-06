@@ -7,6 +7,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -17,12 +18,18 @@ import java.util.UUID;
  */
 public class LevelData extends SavedData {
     private static final String NAME = "arbcraft_levels";
+    private static final int BLOCKS_PER_EXPLORATION_XP = 16;
 
     public record Entry(int level, int xp) {
         public static final Entry INITIAL = new Entry(1, 0);
     }
 
-    private final Map<UUID, Entry> players = new HashMap<>();
+    private static final class PlayerProgress {
+        private final Map<Skill, Entry> skills = new EnumMap<>(Skill.class);
+        private int explorationMilestones;
+    }
+
+    private final Map<UUID, PlayerProgress> players = new HashMap<>();
 
     // ---- access -------------------------------------------------------
 
@@ -32,8 +39,9 @@ public class LevelData extends SavedData {
                 new SavedData.Factory<>(LevelData::new, LevelData::load, null), NAME);
     }
 
-    public Entry getEntry(UUID id) {
-        return players.getOrDefault(id, Entry.INITIAL);
+    public Entry getEntry(UUID id, Skill skill) {
+        PlayerProgress player = players.get(id);
+        return player == null ? Entry.INITIAL : player.skills.getOrDefault(skill, Entry.INITIAL);
     }
 
     /** XP required to go from `level` to `level + 1`. Tweak to taste. */
@@ -42,11 +50,12 @@ public class LevelData extends SavedData {
     }
 
     /** Adds xp, handles multiple level-ups, marks data dirty. Returns levels gained. */
-    public int addXp(UUID id, int amount) {
+    public int addXp(UUID id, Skill skill, int amount) {
         if (amount <= 0) {
             return 0;
         }
-        Entry entry = getEntry(id);
+        PlayerProgress player = players.computeIfAbsent(id, key -> new PlayerProgress());
+        Entry entry = player.skills.getOrDefault(skill, Entry.INITIAL);
         int level = entry.level();
         long xp = (long) entry.xp() + amount;
         while (level < Integer.MAX_VALUE && xp >= xpForNext(level)) {
@@ -54,9 +63,24 @@ public class LevelData extends SavedData {
             level++;
         }
         int progress = (int) Math.min(xp, xpForNext(level) - 1L);
-        players.put(id, new Entry(level, progress));
+        player.skills.put(skill, new Entry(level, progress));
         setDirty();
         return level - entry.level();
+    }
+
+    public int claimExplorationXp(UUID id, double distanceFromSpawn) {
+        int milestones = (int) (distanceFromSpawn / BLOCKS_PER_EXPLORATION_XP);
+        if (milestones <= 0) {
+            return 0;
+        }
+        PlayerProgress player = players.computeIfAbsent(id, key -> new PlayerProgress());
+        if (milestones <= player.explorationMilestones) {
+            return 0;
+        }
+        int xp = milestones - player.explorationMilestones;
+        player.explorationMilestones = milestones;
+        setDirty();
+        return xp;
     }
 
     // ---- persistence --------------------------------------------------
@@ -64,12 +88,20 @@ public class LevelData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        for (Map.Entry<UUID, Entry> me : players.entrySet()) {
-            CompoundTag t = new CompoundTag();
-            t.putUUID("id", me.getKey());
-            t.putInt("level", me.getValue().level());
-            t.putInt("xp", me.getValue().xp());
-            list.add(t);
+        for (Map.Entry<UUID, PlayerProgress> savedPlayer : players.entrySet()) {
+            PlayerProgress player = savedPlayer.getValue();
+            CompoundTag playerTag = new CompoundTag();
+            playerTag.putUUID("id", savedPlayer.getKey());
+            playerTag.putInt("explorationMilestones", player.explorationMilestones);
+            CompoundTag skills = new CompoundTag();
+            player.skills.forEach((skill, progress) -> {
+                CompoundTag entry = new CompoundTag();
+                entry.putInt("level", progress.level());
+                entry.putInt("xp", progress.xp());
+                skills.put(skill.id(), entry);
+            });
+            playerTag.put("skills", skills);
+            list.add(playerTag);
         }
         tag.put("players", list);
         return tag;
@@ -83,10 +115,26 @@ public class LevelData extends SavedData {
             if (!t.hasUUID("id")) {
                 continue;
             }
-            int level = Math.max(1, t.getInt("level"));
-            int xp = Math.clamp(t.getInt("xp"), 0, xpForNext(level) - 1);
-            data.players.put(t.getUUID("id"), new Entry(level, xp));
+            PlayerProgress player = new PlayerProgress();
+            player.explorationMilestones = Math.max(0, t.getInt("explorationMilestones"));
+            CompoundTag skills = t.getCompound("skills");
+            for (Skill skill : Skill.values()) {
+                if (skills.contains(skill.id(), Tag.TAG_COMPOUND)) {
+                    player.skills.put(skill, loadEntry(skills.getCompound(skill.id())));
+                }
+            }
+            // Older saves stored Mining directly on the player record.
+            if (t.contains("level", Tag.TAG_ANY_NUMERIC)) {
+                player.skills.putIfAbsent(Skill.MINING, loadEntry(t));
+            }
+            data.players.put(t.getUUID("id"), player);
         }
         return data;
+    }
+
+    private static Entry loadEntry(CompoundTag tag) {
+        int level = Math.max(1, tag.getInt("level"));
+        int xp = Math.clamp(tag.getInt("xp"), 0, xpForNext(level) - 1);
+        return new Entry(level, xp);
     }
 }

@@ -3,22 +3,36 @@ package com.arbcraft.exiledminers.events;
 import com.arbcraft.exiledminers.ArbCraftExiledMiners;
 import com.arbcraft.exiledminers.data.LevelData;
 import com.arbcraft.exiledminers.data.LevelProgress;
+import com.arbcraft.exiledminers.data.Skill;
 import com.mojang.brigadier.Command;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.GameMasterBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = ArbCraftExiledMiners.MODID)
 public class LevelEvents {
@@ -27,27 +41,81 @@ public class LevelEvents {
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (player.isCreative() || player.isSpectator()) return;
+        if (!earnsXp(player)) return;
 
         BlockState state = event.getState();
         if (state.getBlock() instanceof GameMasterBlock && !player.canUseGameMasterBlocks()) return;
         if (player.blockActionRestricted(level, event.getPos(), player.gameMode.getGameModeForPlayer())) return;
         float hardness = state.getDestroySpeed(level, event.getPos());
 
-        // 0 durability blocks (grass, flowers, torches...) and unbreakables (-1) give nothing.
-        if (hardness <= 0f) return;
-
-        // XP scales with block hardness, minimum 1. (stone = 2, obsidian = 50, dirt = 1)
+        String blockName = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        boolean bonus = blockName.contains("ore") || blockName.contains("lucky");
+        if (hardness < 0f || (hardness == 0f && !bonus)) return;
         int xp = Math.max(1, Math.round(hardness));
+        if (bonus) {
+            xp = (int) Math.min(Integer.MAX_VALUE, 3L * xp);
+        }
+        award(player, LevelData.get(level), Skill.MINING, xp);
+    }
 
-        LevelData data = LevelData.get(level);
-        int gained = data.addXp(player.getUUID(), xp);
-        LevelData.Entry progress = data.getEntry(player.getUUID());
-        player.setData(LevelProgress.PROGRESS.get(), progress);
+    @SubscribeEvent
+    public static void onArcheryHit(LivingDamageEvent.Post event) {
+        LivingEntity target = event.getEntity();
+        DamageSource source = event.getSource();
+        if (event.getNewDamage() <= 0 || !(source.getEntity() instanceof ServerPlayer player)
+                || !earnsXp(player) || !isArchery(source)) return;
 
+        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
+        if (boss || target instanceof Enemy) {
+            award(player, LevelData.get(player.serverLevel()), Skill.ARCHERY, boss ? 8 : 2);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onMobDeath(LivingDeathEvent event) {
+        LivingEntity target = event.getEntity();
+        DamageSource source = event.getSource();
+        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
+        if (!boss && !(target instanceof Enemy)) return;
+        if (!(source.getEntity() instanceof ServerPlayer player) || !earnsXp(player)) return;
+
+        LevelData data = LevelData.get(player.serverLevel());
+        award(player, data, Skill.FIGHTING, boss ? 100 : 10);
+        if (isArchery(source)) {
+            award(player, data, Skill.ARCHERY, boss ? 60 : 10);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onTravel(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !earnsXp(player)
+                || player.level().dimension() != Level.OVERWORLD) return;
+
+        BlockPos spawn = player.serverLevel().getSharedSpawnPos();
+        double distance = Math.hypot(player.getX() - (spawn.getX() + 0.5), player.getZ() - (spawn.getZ() + 0.5));
+        LevelData data = LevelData.get(player.serverLevel());
+        award(player, data, Skill.ADVENTURING, data.claimExplorationXp(player.getUUID(), distance));
+    }
+
+    private static boolean earnsXp(ServerPlayer player) {
+        return !player.isCreative() && !player.isSpectator();
+    }
+
+    private static boolean isArchery(DamageSource source) {
+        return (source.getDirectEntity() instanceof AbstractArrow && !(source.getDirectEntity() instanceof ThrownTrident))
+                || (source.getDirectEntity() instanceof FireworkRocketEntity rocket && rocket.isShotAtAngle());
+    }
+
+    private static void award(ServerPlayer player, LevelData data, Skill skill, int xp) {
+        if (xp <= 0) return;
+
+        int gained = data.addXp(player.getUUID(), skill, xp);
+        LevelData.Entry progress = data.getEntry(player.getUUID(), skill);
+        player.setData(LevelProgress.attachment(skill), progress);
         if (gained > 0) {
-            player.sendSystemMessage(Component.translatable("arbcraftexiledminers.level.up", progress.level()));
-            level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
+            player.sendSystemMessage(Component.translatable("arbcraftexiledminers.level.up",
+                    skill.displayName(), progress.level()));
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
                     SoundSource.PLAYERS, 1.0f, 1.0f);
         }
     }
@@ -64,8 +132,10 @@ public class LevelEvents {
 
     private static void syncProgress(Player playerEntity) {
         if (playerEntity instanceof ServerPlayer player) {
-            LevelData.Entry progress = LevelData.get(player.serverLevel()).getEntry(player.getUUID());
-            player.setData(LevelProgress.PROGRESS.get(), progress);
+            LevelData data = LevelData.get(player.serverLevel());
+            for (Skill skill : Skill.values()) {
+                player.setData(LevelProgress.attachment(skill), data.getEntry(player.getUUID(), skill));
+            }
         }
     }
 
@@ -75,9 +145,11 @@ public class LevelEvents {
         event.getDispatcher().register(Commands.literal("level").executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
             LevelData data = LevelData.get(p.serverLevel());
-            LevelData.Entry progress = data.getEntry(p.getUUID());
-            ctx.getSource().sendSuccess(() -> Component.translatable("arbcraftexiledminers.level.status",
-                    progress.level(), progress.xp(), LevelData.xpForNext(progress.level())), false);
+            for (Skill skill : Skill.values()) {
+                LevelData.Entry progress = data.getEntry(p.getUUID(), skill);
+                ctx.getSource().sendSuccess(() -> Component.translatable("arbcraftexiledminers.level.status",
+                        skill.displayName(), progress.level(), progress.xp(), LevelData.xpForNext(progress.level())), false);
+            }
             return Command.SINGLE_SUCCESS;
         }));
     }

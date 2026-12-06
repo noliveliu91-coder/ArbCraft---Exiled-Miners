@@ -9,6 +9,9 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 public final class LevelProgress {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ArbCraftExiledMiners.MODID);
@@ -18,11 +21,21 @@ public final class LevelProgress {
             ByteBufCodecs.VAR_INT, LevelData.Entry::xp,
             LevelData.Entry::new);
 
-    // This attachment mirrors the save data for the player's HUD.
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LevelData.Entry>> PROGRESS =
-            ATTACHMENTS.register("level_progress", () -> AttachmentType.builder(() -> LevelData.Entry.INITIAL)
+    private static final Map<Skill, DeferredHolder<AttachmentType<?>, AttachmentType<LevelData.Entry>>> PROGRESS =
+            new EnumMap<>(Skill.class);
+
+    static {
+        for (Skill skill : Skill.values()) {
+            String id = skill == Skill.MINING ? "level_progress" : skill.id() + "_progress";
+            PROGRESS.put(skill, ATTACHMENTS.register(id, () -> AttachmentType.builder(() -> LevelData.Entry.INITIAL)
                     .sync((holder, recipient) -> holder == recipient, CODEC)
-                    .build());
+                    .build()));
+        }
+    }
+
+    public static AttachmentType<LevelData.Entry> attachment(Skill skill) {
+        return PROGRESS.get(skill).get();
+    }
 
     private LevelProgress() {
     }

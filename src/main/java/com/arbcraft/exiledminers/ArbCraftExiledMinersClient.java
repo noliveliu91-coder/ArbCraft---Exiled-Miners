@@ -2,6 +2,7 @@ package com.arbcraft.exiledminers;
 
 import com.arbcraft.exiledminers.data.LevelData;
 import com.arbcraft.exiledminers.data.LevelProgress;
+import com.arbcraft.exiledminers.data.Skill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -23,9 +24,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
 @EventBusSubscriber(modid = ArbCraftExiledMiners.MODID, value = Dist.CLIENT)
 public class ArbCraftExiledMinersClient {
+    private static final Skill[] HUD_SKILLS = Skill.values();
     private static final ModConfigSpec.Builder CLIENT_CONFIG = new ModConfigSpec.Builder();
-    private static final ModConfigSpec.BooleanValue SHOW_MINING_HUD = CLIENT_CONFIG
-            .comment("Show the mining level and XP progress on the HUD.")
+    private static final ModConfigSpec.BooleanValue SHOW_SKILLS_HUD = CLIENT_CONFIG
+            .comment("Show profession levels and XP progress on the HUD.")
             .define("showMiningHud", true);
     private static final ModConfigSpec CLIENT_SPEC = CLIENT_CONFIG.build();
 
@@ -46,34 +48,39 @@ public class ArbCraftExiledMinersClient {
 
     @SubscribeEvent
     static void registerHud(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(ArbCraftExiledMiners.MODID, "mining_level"),
-                (graphics, deltaTracker) -> renderMiningHud(graphics));
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(ArbCraftExiledMiners.MODID, "skill_levels"),
+                (graphics, deltaTracker) -> renderSkillsHud(graphics));
     }
 
-    private static void renderMiningHud(GuiGraphics graphics) {
+    private static void renderSkillsHud(GuiGraphics graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.screen != null || minecraft.options.hideGui
-                || minecraft.getDebugOverlay().showDebugScreen() || !SHOW_MINING_HUD.getAsBoolean()) {
+                || minecraft.getDebugOverlay().showDebugScreen() || !SHOW_SKILLS_HUD.getAsBoolean()) {
             return;
         }
 
-        LevelData.Entry progress = minecraft.player.getExistingDataOrNull(LevelProgress.PROGRESS.get());
-        if (progress == null) {
-            return;
+        int y = 8;
+        for (Skill skill : HUD_SKILLS) {
+            LevelData.Entry progress = minecraft.player.getExistingDataOrNull(LevelProgress.attachment(skill));
+            if (progress != null) {
+                renderSkill(graphics, minecraft, skill, progress, y);
+                y += 27;
+            }
         }
+    }
 
+    private static void renderSkill(GuiGraphics graphics, Minecraft minecraft, Skill skill, LevelData.Entry progress, int y) {
         int target = LevelData.xpForNext(progress.level());
-        Component title = Component.translatable("arbcraftexiledminers.level.title", progress.level());
+        Component title = Component.translatable("arbcraftexiledminers.level.title", skill.displayName(), progress.level());
         Component xpText = Component.translatable("arbcraftexiledminers.level.xp", progress.xp(), target);
         int x = 8;
-        int y = 8;
-        int width = Math.max(100, Math.max(minecraft.font.width(title), minecraft.font.width(xpText)));
+        int width = Math.max(106, Math.max(minecraft.font.width(title), minecraft.font.width(xpText)));
         int filled = (int) ((long) width * progress.xp() / target);
 
-        graphics.fill(x, y, x + width + 10, y + 32, 0xD91A2026);
-        graphics.drawString(minecraft.font, title, x + 5, y + 4, 0xFFFFD780);
-        graphics.drawString(minecraft.font, xpText, x + 5, y + 14, 0xFFF2F2F2);
-        graphics.fill(x + 5, y + 25, x + 5 + width, y + 28, 0xFF414D55);
-        graphics.fill(x + 5, y + 25, x + 5 + filled, y + 28, 0xFFFFC45B);
+        graphics.fill(x, y, x + width + 10, y + 25, 0xD91A2026);
+        graphics.drawString(minecraft.font, title, x + 5, y + 2, 0xFFFFD780);
+        graphics.drawString(minecraft.font, xpText, x + 5, y + 12, 0xFFF2F2F2);
+        graphics.fill(x + 5, y + 21, x + 5 + width, y + 23, 0xFF414D55);
+        graphics.fill(x + 5, y + 21, x + 5 + filled, y + 23, 0xFFFFC45B);
     }
 }
