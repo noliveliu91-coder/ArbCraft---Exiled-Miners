@@ -1,8 +1,11 @@
 package com.arbcraft.exiledminers;
 
+import com.arbcraft.exiledminers.client.TalentScreen;
 import com.arbcraft.exiledminers.data.LevelData;
 import com.arbcraft.exiledminers.data.LevelProgress;
 import com.arbcraft.exiledminers.data.Skill;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -14,10 +17,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.lwjgl.glfw.GLFW;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
 @Mod(value = ArbCraftExiledMiners.MODID, dist = Dist.CLIENT)
@@ -25,6 +32,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 @EventBusSubscriber(modid = ArbCraftExiledMiners.MODID, value = Dist.CLIENT)
 public class ArbCraftExiledMinersClient {
     private static final Skill[] HUD_SKILLS = Skill.values();
+    private static final KeyMapping OPEN_TALENTS = new KeyMapping("key.arbcraftexiledminers.talents",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.arbcraftexiledminers");
     private static final ModConfigSpec.Builder CLIENT_CONFIG = new ModConfigSpec.Builder();
     private static final ModConfigSpec.BooleanValue SHOW_SKILLS_HUD = CLIENT_CONFIG
             .comment("Show profession levels and XP progress on the HUD.")
@@ -52,6 +61,21 @@ public class ArbCraftExiledMinersClient {
                 (graphics, deltaTracker) -> renderSkillsHud(graphics));
     }
 
+    @SubscribeEvent
+    static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(OPEN_TALENTS);
+    }
+
+    @SubscribeEvent
+    static void openTalents(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        while (OPEN_TALENTS.consumeClick()) {
+            if (minecraft.player != null && minecraft.screen == null) {
+                minecraft.setScreen(new TalentScreen());
+            }
+        }
+    }
+
     private static void renderSkillsHud(GuiGraphics graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.screen != null || minecraft.options.hideGui
@@ -61,9 +85,9 @@ public class ArbCraftExiledMinersClient {
 
         int y = 8;
         for (Skill skill : HUD_SKILLS) {
-            LevelData.Entry progress = minecraft.player.getExistingDataOrNull(LevelProgress.attachment(skill));
-            if (progress != null) {
-                renderSkill(graphics, minecraft, skill, progress, y);
+            LevelProgress.View view = minecraft.player.getExistingDataOrNull(LevelProgress.attachment(skill));
+            if (view != null) {
+                renderSkill(graphics, minecraft, skill, view.progress(), y);
                 y += 27;
             }
         }

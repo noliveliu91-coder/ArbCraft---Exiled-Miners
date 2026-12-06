@@ -1,0 +1,145 @@
+package com.arbcraft.exiledminers.client;
+
+import com.arbcraft.exiledminers.data.LevelData;
+import com.arbcraft.exiledminers.data.LevelProgress;
+import com.arbcraft.exiledminers.data.Skill;
+import com.arbcraft.exiledminers.data.TalentConfig;
+import com.arbcraft.exiledminers.network.UnlockTalentPayload;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public final class TalentScreen extends Screen {
+    private static final String TEXT = "arbcraftexiledminers.talent.";
+    private static final int PANEL_HEIGHT = 178;
+    private static final int GOLD = 0xFFFFCF78;
+    private static final int TEXT_COLOR = 0xFFF1F2F4;
+    private static final int MUTED = 0xFFB4BDC8;
+    private static final Skill[] SKILLS = Skill.values();
+
+    private Skill selected = Skill.MINING;
+    private Button unlockButton;
+    private final Button[] tabs = new Button[SKILLS.length];
+    private int left;
+    private int top;
+    private int panelWidth;
+
+    public TalentScreen() {
+        super(Component.translatable(TEXT + "title"));
+    }
+
+    @Override
+    protected void init() {
+        panelWidth = Math.min(390, width - 16);
+        left = (width - panelWidth) / 2;
+        top = (height - PANEL_HEIGHT) / 2;
+        int tabWidth = (panelWidth - 32) / SKILLS.length;
+        for (int i = 0; i < SKILLS.length; i++) {
+            Skill skill = SKILLS[i];
+            tabs[i] = addRenderableWidget(Button.builder(skill.displayName(), button -> select(skill))
+                    .bounds(left + 10 + i * (tabWidth + 4), top + 32, tabWidth, 20).build());
+        }
+        addRenderableWidget(Button.builder(Component.literal("×"), button -> onClose())
+                .bounds(left + panelWidth - 26, top + 8, 16, 16).build());
+        unlockButton = addRenderableWidget(Button.builder(Component.empty(),
+                        button -> PacketDistributor.sendToServer(new UnlockTalentPayload(selected.ordinal())))
+                .bounds(width / 2 - 76, top + 145, 152, 20).build());
+        select(selected);
+    }
+
+    private void select(Skill skill) {
+        selected = skill;
+        for (int i = 0; i < SKILLS.length; i++) {
+            tabs[i].active = SKILLS[i] != selected;
+        }
+        refreshButton();
+    }
+
+    @Override
+    public void tick() {
+        refreshButton();
+    }
+
+    private void refreshButton() {
+        LevelProgress.View view = currentView();
+        unlockButton.active = view != null && !view.progress().talentUnlocked()
+                && view.progress().level() >= view.requiredLevel();
+        if (view == null) {
+            unlockButton.setMessage(Component.translatable(TEXT + "loading"));
+        } else if (view.progress().talentUnlocked()) {
+            unlockButton.setMessage(Component.translatable(TEXT + "unlocked"));
+        } else if (unlockButton.active) {
+            unlockButton.setMessage(Component.translatable(TEXT + "unlock"));
+        } else {
+            unlockButton.setMessage(Component.translatable(TEXT + "requires", view.requiredLevel()));
+        }
+    }
+
+    private LevelProgress.View currentView() {
+        return minecraft.player == null ? null : minecraft.player.getExistingDataOrNull(LevelProgress.attachment(selected));
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.fill(left, top, left + panelWidth, top + PANEL_HEIGHT, 0xFF161C24);
+        graphics.renderOutline(left, top, panelWidth, PANEL_HEIGHT, 0xFF465261);
+        graphics.fill(left + 10, top + 26, left + panelWidth - 10, top + 27, 0xFF465261);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawString(font, title, left + 10, top + 12, GOLD);
+
+        LevelProgress.View view = currentView();
+        if (view == null) {
+            return;
+        }
+
+        LevelData.Entry progress = view.progress();
+        int xpTarget = LevelData.xpForNext(progress.level());
+        Component status = Component.translatable("arbcraftexiledminers.level.status",
+                selected.displayName(), progress.level(), progress.xp(), xpTarget);
+        graphics.drawCenteredString(font, status, width / 2, top + 59, MUTED);
+
+        int barWidth = panelWidth - 44;
+        int barLeft = left + 22;
+        int filled = (int) ((long) barWidth * progress.xp() / xpTarget);
+        graphics.fill(barLeft, top + 73, barLeft + barWidth, top + 76, 0xFF3A4655);
+        if (filled > 0) {
+            graphics.fill(barLeft, top + 73, barLeft + filled, top + 76, GOLD);
+        }
+        graphics.fill(width / 2, top + 76, width / 2 + 1, top + 86, 0xFF69798B);
+
+        int nodeLeft = left + 10;
+        int nodeTop = top + 86;
+        graphics.fill(nodeLeft, nodeTop, left + panelWidth - 10, top + 137, 0xFF222C37);
+        graphics.renderOutline(nodeLeft, nodeTop, panelWidth - 20, 51,
+                progress.talentUnlocked() ? GOLD : 0xFF465261);
+        graphics.renderItem(icon(selected), nodeLeft + 10, nodeTop + 17);
+        graphics.drawString(font, Component.translatable(TEXT + selected.id() + ".name"),
+                nodeLeft + 36, nodeTop + 8, GOLD);
+        Component description = Component.translatable(TEXT + selected.id() + ".description",
+                view.bonus(), TalentConfig.FOOD_LEVEL_THRESHOLD);
+        graphics.drawWordWrap(font, description, nodeLeft + 36, nodeTop + 22, panelWidth - 66, TEXT_COLOR);
+    }
+
+    private static ItemStack icon(Skill skill) {
+        return switch (skill) {
+            case MINING -> Items.IRON_PICKAXE.getDefaultInstance();
+            case FIGHTING -> Items.IRON_SWORD.getDefaultInstance();
+            case ADVENTURING -> Items.COMPASS.getDefaultInstance();
+            case ARCHERY -> Items.BOW.getDefaultInstance();
+        };
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

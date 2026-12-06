@@ -22,5 +22,21 @@
   "arbcraftexiledminers.level.title": "%s Level %s",
   "arbcraftexiledminers.level.xp": "%s / %s XP",
   "arbcraftexiledminers.level.status": "%s Level %s (%s / %s XP)",
-  "arbcraftexiledminers.level.up": "%s level up! You reached Level %s."
+  "arbcraftexiledminers.level.up": "%s level up! You reached Level %s.",
+
+  "key.categories.arbcraftexiledminers": "ArbCraft - Exiled Miners",
+  "key.arbcraftexiledminers.talents": "Open Talent Trees",
+  "arbcraftexiledminers.talent.title": "Talent Trees",
+  "arbcraftexiledminers.talent.loading": "Waiting for progress",
+  "arbcraftexiledminers.talent.unlock": "Unlock Talent",
+  "arbcraftexiledminers.talent.unlocked": "Unlocked",
+  "arbcraftexiledminers.talent.requires": "Requires Level %s",
+  "arbcraftexiledminers.talent.mining.name": "Quick Pick",
+  "arbcraftexiledminers.talent.mining.description": "+%s%% mining speed.",
+  "arbcraftexiledminers.talent.fighting.name": "Quick Strikes",
+  "arbcraftexiledminers.talent.fighting.description": "+%s%% attack speed.",
+  "arbcraftexiledminers.talent.adventuring.name": "Well Fed",
+  "arbcraftexiledminers.talent.adventuring.description": "+%s%% movement speed while food level is above %s.",
+  "arbcraftexiledminers.talent.archery.name": "Arrow Recovery",
+  "arbcraftexiledminers.talent.archery.description": "Gain %s normal arrow(s) when your arrow kills a mob."
 }

@@ -1,6 +1,7 @@
 package com.arbcraft.exiledminers;
 
 import com.arbcraft.exiledminers.data.LevelProgress;
+import com.arbcraft.exiledminers.data.TalentConfig;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -88,6 +89,7 @@ public class ArbCraftExiledMiners {
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        TalentConfig.register(modContainer);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

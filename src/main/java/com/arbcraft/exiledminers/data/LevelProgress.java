@@ -4,6 +4,7 @@ import com.arbcraft.exiledminers.ArbCraftExiledMiners;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -13,28 +14,48 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public final class LevelProgress {
+    public record View(LevelData.Entry progress, int requiredLevel, int bonus) {
+    }
+
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ArbCraftExiledMiners.MODID);
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, LevelData.Entry> CODEC = StreamCodec.composite(
+    private static final StreamCodec<RegistryFriendlyByteBuf, LevelData.Entry> ENTRY_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, LevelData.Entry::level,
             ByteBufCodecs.VAR_INT, LevelData.Entry::xp,
+            ByteBufCodecs.BOOL, LevelData.Entry::talentUnlocked,
             LevelData.Entry::new);
 
-    private static final Map<Skill, DeferredHolder<AttachmentType<?>, AttachmentType<LevelData.Entry>>> PROGRESS =
+    private static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.composite(
+            ENTRY_CODEC, View::progress,
+            ByteBufCodecs.VAR_INT, View::requiredLevel,
+            ByteBufCodecs.VAR_INT, View::bonus,
+            View::new);
+
+    private static final Map<Skill, DeferredHolder<AttachmentType<?>, AttachmentType<View>>> PROGRESS =
             new EnumMap<>(Skill.class);
 
     static {
         for (Skill skill : Skill.values()) {
             String id = skill == Skill.MINING ? "level_progress" : skill.id() + "_progress";
-            PROGRESS.put(skill, ATTACHMENTS.register(id, () -> AttachmentType.builder(() -> LevelData.Entry.INITIAL)
+            PROGRESS.put(skill, ATTACHMENTS.register(id, () -> AttachmentType
+                    .builder(() -> new View(LevelData.Entry.INITIAL, 2, 0))
                     .sync((holder, recipient) -> holder == recipient, CODEC)
                     .build()));
         }
     }
 
-    public static AttachmentType<LevelData.Entry> attachment(Skill skill) {
+    public static AttachmentType<View> attachment(Skill skill) {
         return PROGRESS.get(skill).get();
+    }
+
+    public static void sync(ServerPlayer player, LevelData data, Skill skill) {
+        AttachmentType<View> attachment = attachment(skill);
+        View view = new View(data.getEntry(player.getUUID(), skill),
+                TalentConfig.requiredLevel(skill), TalentConfig.bonus(skill));
+        if (!view.equals(player.getExistingDataOrNull(attachment))) {
+            player.setData(attachment, view);
+        }
     }
 
     private LevelProgress() {

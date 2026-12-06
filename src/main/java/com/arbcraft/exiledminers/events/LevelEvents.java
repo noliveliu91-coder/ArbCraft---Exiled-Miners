@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -75,11 +76,16 @@ public class LevelEvents {
     public static void onMobDeath(LivingDeathEvent event) {
         LivingEntity target = event.getEntity();
         DamageSource source = event.getSource();
-        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
-        if (!boss && !(target instanceof Enemy)) return;
         if (!(source.getEntity() instanceof ServerPlayer player) || !earnsXp(player)) return;
 
         LevelData data = LevelData.get(player.serverLevel());
+        if (target instanceof Mob && isArrow(source)) {
+            TalentEvents.rewardArrowKill(player, data);
+        }
+
+        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
+        if (!boss && !(target instanceof Enemy)) return;
+
         if (isArchery(source)) {
             award(player, data, Skill.ARCHERY, boss ? 60 : 10);
         } else {
@@ -103,8 +109,12 @@ public class LevelEvents {
     }
 
     private static boolean isArchery(DamageSource source) {
-        return (source.getDirectEntity() instanceof AbstractArrow && !(source.getDirectEntity() instanceof ThrownTrident))
+        return isArrow(source)
                 || (source.getDirectEntity() instanceof FireworkRocketEntity rocket && rocket.isShotAtAngle());
+    }
+
+    private static boolean isArrow(DamageSource source) {
+        return source.getDirectEntity() instanceof AbstractArrow && !(source.getDirectEntity() instanceof ThrownTrident);
     }
 
     private static void award(ServerPlayer player, LevelData data, Skill skill, int xp) {
@@ -112,7 +122,7 @@ public class LevelEvents {
 
         int gained = data.addXp(player.getUUID(), skill, xp);
         LevelData.Entry progress = data.getEntry(player.getUUID(), skill);
-        player.setData(LevelProgress.attachment(skill), progress);
+        LevelProgress.sync(player, data, skill);
         if (gained > 0) {
             player.sendSystemMessage(Component.translatable("arbcraftexiledminers.level.up",
                     skill.displayName(), progress.level()));
@@ -135,8 +145,9 @@ public class LevelEvents {
         if (playerEntity instanceof ServerPlayer player) {
             LevelData data = LevelData.get(player.serverLevel());
             for (Skill skill : Skill.values()) {
-                player.setData(LevelProgress.attachment(skill), data.getEntry(player.getUUID(), skill));
+                LevelProgress.sync(player, data, skill);
             }
+            TalentEvents.applyTalents(player, data);
         }
     }
 

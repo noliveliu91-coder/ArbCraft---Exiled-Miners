@@ -20,8 +20,8 @@ public class LevelData extends SavedData {
     private static final String NAME = "arbcraft_levels";
     private static final int BLOCKS_PER_EXPLORATION_XP = 16;
 
-    public record Entry(int level, int xp) {
-        public static final Entry INITIAL = new Entry(1, 0);
+    public record Entry(int level, int xp, boolean talentUnlocked) {
+        public static final Entry INITIAL = new Entry(1, 0, false);
     }
 
     private static final class PlayerProgress {
@@ -63,9 +63,20 @@ public class LevelData extends SavedData {
             level++;
         }
         int progress = (int) Math.min(xp, xpForNext(level) - 1L);
-        player.skills.put(skill, new Entry(level, progress));
+        player.skills.put(skill, new Entry(level, progress, entry.talentUnlocked()));
         setDirty();
         return level - entry.level();
+    }
+
+    public boolean unlockTalent(UUID id, Skill skill, int requiredLevel) {
+        Entry entry = getEntry(id, skill);
+        if (entry.talentUnlocked() || entry.level() < requiredLevel) {
+            return false;
+        }
+        PlayerProgress player = players.computeIfAbsent(id, key -> new PlayerProgress());
+        player.skills.put(skill, new Entry(entry.level(), entry.xp(), true));
+        setDirty();
+        return true;
     }
 
     public int claimExplorationXp(UUID id, double distanceFromSpawn) {
@@ -98,6 +109,7 @@ public class LevelData extends SavedData {
                 CompoundTag entry = new CompoundTag();
                 entry.putInt("level", progress.level());
                 entry.putInt("xp", progress.xp());
+                entry.putBoolean("talentUnlocked", progress.talentUnlocked());
                 skills.put(skill.id(), entry);
             });
             playerTag.put("skills", skills);
@@ -135,6 +147,6 @@ public class LevelData extends SavedData {
     private static Entry loadEntry(CompoundTag tag) {
         int level = Math.max(1, tag.getInt("level"));
         int xp = Math.clamp(tag.getInt("xp"), 0, xpForNext(level) - 1);
-        return new Entry(level, xp);
+        return new Entry(level, xp, tag.getBoolean("talentUnlocked"));
     }
 }
