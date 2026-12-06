@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /**
  * Per-world leveling data. Stored in <world>/data/arbcraft_levels.dat,
@@ -19,9 +20,12 @@ import java.util.UUID;
 public class LevelData extends SavedData {
     private static final String NAME = "arbcraft_levels";
     private static final int BLOCKS_PER_EXPLORATION_XP = 16;
+    private static final int[] XP_REQUIREMENTS = IntStream
+            .iterate(100, xp -> xp < Integer.MAX_VALUE, LevelData::nextXpRequirement)
+            .toArray();
 
     public record Entry(int level, int xp, boolean talentUnlocked) {
-        public static final Entry INITIAL = new Entry(1, 0, false);
+        public static final Entry INITIAL = new Entry(0, 0, false);
     }
 
     private static final class PlayerProgress {
@@ -44,9 +48,15 @@ public class LevelData extends SavedData {
         return player == null ? Entry.INITIAL : player.skills.getOrDefault(skill, Entry.INITIAL);
     }
 
-    /** XP required to go from `level` to `level + 1`. Tweak to taste. */
+    /** XP required to go from `level` to `level + 1`. */
     public static int xpForNext(int level) {
-        return (int) Math.min(Integer.MAX_VALUE, 25L + 15L * level);
+        return level < XP_REQUIREMENTS.length ? XP_REQUIREMENTS[Math.max(0, level)] : Integer.MAX_VALUE;
+    }
+
+    private static int nextXpRequirement(int previous) {
+        // Round the one-percent increase up because XP is earned in whole points.
+        long percentageIncrease = Math.ceilDiv((long) previous, 100L);
+        return (int) Math.min(Integer.MAX_VALUE, previous + 10L + percentageIncrease);
     }
 
     /** Adds xp, handles multiple level-ups, marks data dirty. Returns levels gained. */
@@ -145,7 +155,7 @@ public class LevelData extends SavedData {
     }
 
     private static Entry loadEntry(CompoundTag tag) {
-        int level = Math.max(1, tag.getInt("level"));
+        int level = Math.max(0, tag.getInt("level"));
         int xp = Math.clamp(tag.getInt("xp"), 0, xpForNext(level) - 1);
         return new Entry(level, xp, tag.getBoolean("talentUnlocked"));
     }
