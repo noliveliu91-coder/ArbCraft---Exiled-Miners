@@ -1,5 +1,6 @@
 package com.arbcraft.exiledminers;
 
+import com.arbcraft.exiledminers.data.LevelProgress;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -75,6 +76,7 @@ public class ArbCraftExiledMiners {
         ITEMS.register(modEventBus);
         // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
+        LevelProgress.ATTACHMENTS.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (ArbCraftExiledMiners) to respond directly to events.

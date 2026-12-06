@@ -9,5 +9,10 @@
   "arbcraftexiledminers.configuration.items": "Item List",
   "arbcraftexiledminers.configuration.logDirtBlock": "Log Dirt Block",
   "arbcraftexiledminers.configuration.magicNumberIntroduction": "Magic Number Text",
-  "arbcraftexiledminers.configuration.magicNumber": "Magic Number"
+  "arbcraftexiledminers.configuration.magicNumber": "Magic Number",
+
+  "arbcraftexiledminers.level.title": "Mining Level %s",
+  "arbcraftexiledminers.level.xp": "%s / %s XP",
+  "arbcraftexiledminers.level.status": "Mining Level %s (%s / %s XP)",
+  "arbcraftexiledminers.level.up": "Mining level up! You reached Level %s."
 }
