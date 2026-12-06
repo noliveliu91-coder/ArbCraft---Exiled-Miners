@@ -80,9 +80,10 @@ public class LevelEvents {
         if (!(source.getEntity() instanceof ServerPlayer player) || !earnsXp(player)) return;
 
         LevelData data = LevelData.get(player.serverLevel());
-        award(player, data, Skill.FIGHTING, boss ? 100 : 10);
         if (isArchery(source)) {
             award(player, data, Skill.ARCHERY, boss ? 60 : 10);
+        } else {
+            award(player, data, Skill.FIGHTING, boss ? 100 : 10);
         }
     }
 
