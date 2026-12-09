@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.9,
+  "group": "tungsten_ingot",
+  "ingredient": {
+    "item": "arbcraftexiledminers:deepslate_tungsten_ore"
+  },
+  "result": {
+    "id": "arbcraftexiledminers:tungsten_ingot"
+  }
+}

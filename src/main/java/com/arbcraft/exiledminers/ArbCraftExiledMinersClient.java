@@ -1,9 +1,12 @@
 package com.arbcraft.exiledminers;
 
 import com.arbcraft.exiledminers.client.TalentScreen;
+import com.arbcraft.exiledminers.client.UpgradeBenchScreen;
 import com.arbcraft.exiledminers.data.LevelData;
 import com.arbcraft.exiledminers.data.LevelProgress;
 import com.arbcraft.exiledminers.data.Skill;
+import com.arbcraft.exiledminers.workshop.BenchUpgrade;
+import com.arbcraft.exiledminers.workshop.WorkshopContent;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -20,10 +23,12 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.lwjgl.glfw.GLFW;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
@@ -64,6 +69,16 @@ public class ArbCraftExiledMinersClient {
     @SubscribeEvent
     static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(OPEN_TALENTS);
+    }
+
+    @SubscribeEvent
+    static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(WorkshopContent.MENU.get(), UpgradeBenchScreen::new);
+    }
+
+    @SubscribeEvent
+    static void showUpgrades(ItemTooltipEvent event) {
+        BenchUpgrade.appendTooltip(event.getItemStack(), event.getToolTip());
     }
 
     @SubscribeEvent

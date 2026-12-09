@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "arbcraftexiledminers:stone_upgrading_bench",
+    "arbcraftexiledminers:copper_upgrading_bench",
+    "arbcraftexiledminers:iron_upgrading_bench",
+    "arbcraftexiledminers:diamond_upgrading_bench",
+    "arbcraftexiledminers:tungsten_upgrading_bench",
+    "arbcraftexiledminers:tungsten_ore",
+    "arbcraftexiledminers:deepslate_tungsten_ore"
+  ]
+}

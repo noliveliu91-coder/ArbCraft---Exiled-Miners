@@ -18,12 +18,14 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 @EventBusSubscriber(modid = ArbCraftExiledMiners.MODID)
-public record UnlockTalentPayload(int skillIndex) implements CustomPacketPayload {
+public record UnlockTalentPayload(int skillIndex, boolean spendPoint) implements CustomPacketPayload {
     private static final Skill[] SKILLS = Skill.values();
     public static final Type<UnlockTalentPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(ArbCraftExiledMiners.MODID, "unlock_talent"));
     public static final StreamCodec<RegistryFriendlyByteBuf, UnlockTalentPayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, UnlockTalentPayload::skillIndex, UnlockTalentPayload::new);
+            ByteBufCodecs.VAR_INT, UnlockTalentPayload::skillIndex,
+            ByteBufCodecs.BOOL, UnlockTalentPayload::spendPoint,
+            UnlockTalentPayload::new);
 
     @Override
     public Type<UnlockTalentPayload> type() {
@@ -32,7 +34,7 @@ public record UnlockTalentPayload(int skillIndex) implements CustomPacketPayload
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, CODEC, UnlockTalentPayload::handle);
+        event.registrar("2").playToServer(TYPE, CODEC, UnlockTalentPayload::handle);
     }
 
     private static void handle(UnlockTalentPayload payload, IPayloadContext context) {
@@ -42,9 +44,9 @@ public record UnlockTalentPayload(int skillIndex) implements CustomPacketPayload
         }
         Skill skill = SKILLS[payload.skillIndex()];
         LevelData data = LevelData.get(player.serverLevel());
-        if (data.unlockTalent(player.getUUID(), skill, TalentConfig.requiredLevel(skill))) {
+        if (data.unlockTalent(player.getUUID(), skill, TalentConfig.requiredLevel(skill), payload.spendPoint())) {
             TalentEvents.applyTalents(player, data);
         }
-        LevelProgress.sync(player, data, skill);
+        LevelProgress.syncAll(player, data);
     }
 }

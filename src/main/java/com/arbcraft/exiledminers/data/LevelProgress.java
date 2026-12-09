@@ -14,7 +14,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public final class LevelProgress {
-    public record View(LevelData.Entry progress, int requiredLevel, int bonus) {
+    public record View(LevelData.Entry progress, int requiredLevel, int bonus, int skillPoints) {
     }
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
@@ -30,6 +30,7 @@ public final class LevelProgress {
             ENTRY_CODEC, View::progress,
             ByteBufCodecs.VAR_INT, View::requiredLevel,
             ByteBufCodecs.VAR_INT, View::bonus,
+            ByteBufCodecs.VAR_INT, View::skillPoints,
             View::new);
 
     private static final Map<Skill, DeferredHolder<AttachmentType<?>, AttachmentType<View>>> PROGRESS =
@@ -39,7 +40,7 @@ public final class LevelProgress {
         for (Skill skill : Skill.values()) {
             String id = skill == Skill.MINING ? "level_progress" : skill.id() + "_progress";
             PROGRESS.put(skill, ATTACHMENTS.register(id, () -> AttachmentType
-                    .builder(() -> new View(LevelData.Entry.INITIAL, 2, 0))
+                    .builder(() -> new View(LevelData.Entry.INITIAL, 2, 0, 0))
                     .sync((holder, recipient) -> holder == recipient, CODEC)
                     .build()));
         }
@@ -52,9 +53,15 @@ public final class LevelProgress {
     public static void sync(ServerPlayer player, LevelData data, Skill skill) {
         AttachmentType<View> attachment = attachment(skill);
         View view = new View(data.getEntry(player.getUUID(), skill),
-                TalentConfig.requiredLevel(skill), TalentConfig.bonus(skill));
+                TalentConfig.requiredLevel(skill), TalentConfig.bonus(skill), data.skillPoints(player.getUUID()));
         if (!view.equals(player.getExistingDataOrNull(attachment))) {
             player.setData(attachment, view);
+        }
+    }
+
+    public static void syncAll(ServerPlayer player, LevelData data) {
+        for (Skill skill : Skill.values()) {
+            sync(player, data, skill);
         }
     }
 

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "arbcraftexiledminers:block/stone_upgrading_bench"
+    },
+    "facing=east": {
+      "model": "arbcraftexiledminers:block/stone_upgrading_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "arbcraftexiledminers:block/stone_upgrading_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "arbcraftexiledminers:block/stone_upgrading_bench",
+      "y": 270
+    }
+  }
+}

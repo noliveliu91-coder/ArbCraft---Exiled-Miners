@@ -1,0 +1,7 @@
+{
+  "parent": "arbcraftexiledminers:block/upgrading_bench",
+  "textures": {
+    "frame": "arbcraftexiledminers:block/diamond_upgrading_bench_side",
+    "top": "arbcraftexiledminers:block/diamond_upgrading_bench_top"
+  }
+}

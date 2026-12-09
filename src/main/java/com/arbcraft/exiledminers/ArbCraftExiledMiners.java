@@ -2,6 +2,7 @@ package com.arbcraft.exiledminers;
 
 import com.arbcraft.exiledminers.data.LevelProgress;
 import com.arbcraft.exiledminers.data.TalentConfig;
+import com.arbcraft.exiledminers.workshop.WorkshopContent;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -63,6 +64,7 @@ public class ArbCraftExiledMiners {
             .icon(() -> EXAMPLE_ITEM.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(EXAMPLE_ITEM.get());// Add the example item to the tab. For your own tabs, this method is preferred over the event
+                WorkshopContent.addCreativeItems(output);
             }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
@@ -78,6 +80,7 @@ public class ArbCraftExiledMiners {
         // Register the Deferred Register to the mod event bus so tabs get registered
         CREATIVE_MODE_TABS.register(modEventBus);
         LevelProgress.ATTACHMENTS.register(modEventBus);
+        WorkshopContent.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (ArbCraftExiledMiners) to respond directly to events.

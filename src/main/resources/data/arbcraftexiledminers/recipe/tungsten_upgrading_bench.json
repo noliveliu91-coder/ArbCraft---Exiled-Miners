@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MBM",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "arbcraftexiledminers:tungsten_ingot"
+    },
+    "B": {
+      "item": "arbcraftexiledminers:diamond_upgrading_bench"
+    }
+  },
+  "result": {
+    "id": "arbcraftexiledminers:tungsten_upgrading_bench",
+    "count": 1
+  }
+}

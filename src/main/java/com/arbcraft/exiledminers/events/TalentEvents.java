@@ -18,7 +18,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = ArbCraftExiledMiners.MODID)
 public final class TalentEvents {
-    private static final Skill[] SKILLS = Skill.values();
     private static final ResourceLocation MINING_SPEED = id("talent_mining_speed");
     private static final ResourceLocation ATTACK_SPEED = id("talent_attack_speed");
     private static final ResourceLocation MOVEMENT_SPEED = id("talent_movement_speed");
@@ -32,9 +31,7 @@ public final class TalentEvents {
         updateMovement(player, data);
         if (player.tickCount % 20 == 0) {
             updateMiningAndFighting(player, data);
-            for (Skill skill : SKILLS) {
-                LevelProgress.sync(player, data, skill);
-            }
+            LevelProgress.syncAll(player, data);
         }
     }
 

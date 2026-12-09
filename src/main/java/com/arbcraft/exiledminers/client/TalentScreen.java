@@ -45,8 +45,13 @@ public final class TalentScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal("×"), button -> onClose())
                 .bounds(left + panelWidth - 26, top + 8, 16, 16).build());
-        unlockButton = addRenderableWidget(Button.builder(Component.empty(),
-                        button -> PacketDistributor.sendToServer(new UnlockTalentPayload(selected.ordinal())))
+        unlockButton = addRenderableWidget(Button.builder(Component.empty(), button -> {
+                    LevelProgress.View view = currentView();
+                    if (view != null) {
+                        boolean spendPoint = view.progress().level() < view.requiredLevel();
+                        PacketDistributor.sendToServer(new UnlockTalentPayload(selected.ordinal(), spendPoint));
+                    }
+                })
                 .bounds(width / 2 - 76, top + 145, 152, 20).build());
         select(selected);
     }
@@ -67,13 +72,15 @@ public final class TalentScreen extends Screen {
     private void refreshButton() {
         LevelProgress.View view = currentView();
         unlockButton.active = view != null && !view.progress().talentUnlocked()
-                && view.progress().level() >= view.requiredLevel();
+                && (view.progress().level() >= view.requiredLevel() || view.skillPoints() > 0);
         if (view == null) {
             unlockButton.setMessage(Component.translatable(TEXT + "loading"));
         } else if (view.progress().talentUnlocked()) {
             unlockButton.setMessage(Component.translatable(TEXT + "unlocked"));
-        } else if (unlockButton.active) {
+        } else if (view.progress().level() >= view.requiredLevel()) {
             unlockButton.setMessage(Component.translatable(TEXT + "unlock"));
+        } else if (view.skillPoints() > 0) {
+            unlockButton.setMessage(Component.translatable(TEXT + "spend_point"));
         } else {
             unlockButton.setMessage(Component.translatable(TEXT + "requires", view.requiredLevel()));
         }
@@ -100,6 +107,8 @@ public final class TalentScreen extends Screen {
         if (view == null) {
             return;
         }
+        graphics.drawString(font, Component.translatable(TEXT + "points", view.skillPoints()),
+                left + panelWidth / 2, top + 12, MUTED);
 
         LevelData.Entry progress = view.progress();
         int xpTarget = LevelData.xpForNext(progress.level());

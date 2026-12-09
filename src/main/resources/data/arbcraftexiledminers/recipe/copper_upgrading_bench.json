@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MBM",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "arbcraftexiledminers:stone_upgrading_bench"
+    }
+  },
+  "result": {
+    "id": "arbcraftexiledminers:copper_upgrading_bench",
+    "count": 1
+  }
+}

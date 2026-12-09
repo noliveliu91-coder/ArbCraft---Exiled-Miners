@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "arbcraftexiledminers:warden_shard"
+    },
+    {
+      "item": "arbcraftexiledminers:bolin_gemstone"
+    },
+    {
+      "item": "arbcraftexiledminers:kilan_gemstone"
+    },
+    {
+      "item": "arbcraftexiledminers:muratian_gemstone"
+    },
+    {
+      "item": "arbcraftexiledminers:enkelejd_gemstone"
+    }
+  ],
+  "result": {
+    "id": "arbcraftexiledminers:nolirix_gemstone",
+    "count": 1
+  }
+}

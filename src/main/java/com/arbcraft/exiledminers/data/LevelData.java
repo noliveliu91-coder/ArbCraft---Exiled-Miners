@@ -32,6 +32,7 @@ public class LevelData extends SavedData {
     private static final class PlayerProgress {
         private final Map<Skill, Entry> skills = new EnumMap<>(Skill.class);
         private int explorationMilestones;
+        private int skillPoints;
     }
 
     private final Map<UUID, PlayerProgress> players = new HashMap<>();
@@ -86,12 +87,31 @@ public class LevelData extends SavedData {
         return new Entry(level, (int) Math.min(xp, xpForNext(level) - 1L), talentUnlocked);
     }
 
-    public boolean unlockTalent(UUID id, Skill skill, int requiredLevel) {
+    public int skillPoints(UUID id) {
+        PlayerProgress player = players.get(id);
+        return player == null ? 0 : player.skillPoints;
+    }
+
+    public boolean addSkillPoint(UUID id) {
+        PlayerProgress player = players.computeIfAbsent(id, key -> new PlayerProgress());
+        if (player.skillPoints == Integer.MAX_VALUE) {
+            return false;
+        }
+        player.skillPoints++;
+        setDirty();
+        return true;
+    }
+
+    public boolean unlockTalent(UUID id, Skill skill, int requiredLevel, boolean spendPoint) {
         Entry entry = getEntry(id, skill);
-        if (entry.talentUnlocked() || entry.level() < requiredLevel) {
+        boolean needsPoint = entry.level() < requiredLevel;
+        if (entry.talentUnlocked() || (needsPoint && (!spendPoint || skillPoints(id) == 0))) {
             return false;
         }
         PlayerProgress player = players.computeIfAbsent(id, key -> new PlayerProgress());
+        if (needsPoint) {
+            player.skillPoints--;
+        }
         player.skills.put(skill, new Entry(entry.level(), entry.xp(), true));
         setDirty();
         return true;
@@ -122,6 +142,7 @@ public class LevelData extends SavedData {
             CompoundTag playerTag = new CompoundTag();
             playerTag.putUUID("id", savedPlayer.getKey());
             playerTag.putInt("explorationMilestones", player.explorationMilestones);
+            playerTag.putInt("skillPoints", player.skillPoints);
             CompoundTag skills = new CompoundTag();
             player.skills.forEach((skill, progress) -> {
                 CompoundTag entry = new CompoundTag();
@@ -147,6 +168,7 @@ public class LevelData extends SavedData {
             }
             PlayerProgress player = new PlayerProgress();
             player.explorationMilestones = Math.max(0, t.getInt("explorationMilestones"));
+            player.skillPoints = Math.max(0, t.getInt("skillPoints"));
             CompoundTag skills = t.getCompound("skills");
             for (Skill skill : Skill.values()) {
                 if (skills.contains(skill.id(), Tag.TAG_COMPOUND)) {

@@ -144,9 +144,7 @@ public class LevelEvents {
     private static void syncProgress(Player playerEntity) {
         if (playerEntity instanceof ServerPlayer player) {
             LevelData data = LevelData.get(player.serverLevel());
-            for (Skill skill : Skill.values()) {
-                LevelProgress.sync(player, data, skill);
-            }
+            LevelProgress.syncAll(player, data);
             TalentEvents.applyTalents(player, data);
         }
     }
