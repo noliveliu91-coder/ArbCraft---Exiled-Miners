@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "arbcraftexiledminers:tungsten_ingot",
+          "functions": [
+            { "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "arbcraftexiledminers:bolin_gemstone" },
+        { "type": "minecraft:item", "name": "arbcraftexiledminers:kilan_gemstone" },
+        { "type": "minecraft:item", "name": "arbcraftexiledminers:muratian_gemstone" },
+        { "type": "minecraft:item", "name": "arbcraftexiledminers:enkelejd_gemstone" }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 package com.arbcraft.exiledminers;
 
 import com.arbcraft.exiledminers.client.TalentScreen;
+import com.arbcraft.exiledminers.client.PyramidGuardianRenderer;
 import com.arbcraft.exiledminers.client.UpgradeBenchScreen;
 import com.arbcraft.exiledminers.data.LevelData;
 import com.arbcraft.exiledminers.data.LevelProgress;
 import com.arbcraft.exiledminers.data.Skill;
+import com.arbcraft.exiledminers.pyramid.PyramidContent;
 import com.arbcraft.exiledminers.workshop.BenchUpgrade;
 import com.arbcraft.exiledminers.workshop.WorkshopContent;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -21,6 +23,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -74,6 +77,11 @@ public class ArbCraftExiledMinersClient {
     @SubscribeEvent
     static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(WorkshopContent.MENU.get(), UpgradeBenchScreen::new);
+    }
+
+    @SubscribeEvent
+    static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(PyramidContent.GUARDIAN.get(), PyramidGuardianRenderer::new);
     }
 
     @SubscribeEvent

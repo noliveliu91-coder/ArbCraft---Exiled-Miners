@@ -86,5 +86,8 @@
   "arbcraftexiledminers.bench.upgrade.enkelejd_luck.effect": "+%s to Fortune, up to III",
   "arbcraftexiledminers.bench.upgrade.tungsten_core": "Tungsten Core",
   "arbcraftexiledminers.bench.upgrade.tungsten_core.short": "Core",
-  "arbcraftexiledminers.bench.upgrade.tungsten_core.effect": "+%s to Unbreaking, up to III"
+  "arbcraftexiledminers.bench.upgrade.tungsten_core.effect": "+%s to Unbreaking, up to III",
+
+  "entity.arbcraftexiledminers.pyramid_guardian": "Guardian of Khufu",
+  "entity.arbcraftexiledminers.pyramid_guardian.enraged": "Guardian of Khufu — Enraged"
 }

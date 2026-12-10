@@ -2,6 +2,7 @@ package com.arbcraft.exiledminers;
 
 import com.arbcraft.exiledminers.data.LevelProgress;
 import com.arbcraft.exiledminers.data.TalentConfig;
+import com.arbcraft.exiledminers.pyramid.PyramidContent;
 import com.arbcraft.exiledminers.workshop.WorkshopContent;
 import org.slf4j.Logger;
 
@@ -81,6 +82,7 @@ public class ArbCraftExiledMiners {
         CREATIVE_MODE_TABS.register(modEventBus);
         LevelProgress.ATTACHMENTS.register(modEventBus);
         WorkshopContent.register(modEventBus);
+        PyramidContent.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (ArbCraftExiledMiners) to respond directly to events.

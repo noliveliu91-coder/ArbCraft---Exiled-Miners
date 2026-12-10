@@ -1,0 +1,11 @@
+{
+  "structures": [
+    { "structure": "arbcraftexiledminers:great_pyramid", "weight": 1 }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 16,
+    "salt": 61944732
+  }
+}
