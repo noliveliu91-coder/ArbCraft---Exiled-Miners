@@ -60,7 +60,7 @@ public final class UpgradeBenchScreen extends AbstractContainerScreen<UpgradeBen
             BenchUpgrade recipe = BenchUpgrade.RECIPES.get(index);
             graphics.renderComponentTooltip(font, List.of(
                     Component.translatable(recipe.translationKey()),
-                    Component.translatable(recipe.translationKey() + ".effect"),
+                    recipe.effectDescription(),
                     Component.translatable(TEXT + "requires", recipe.tier()),
                     Component.translatable(TEXT + "ingredients", recipe.catalyst().getDescription(), recipe.reagent().getDescription())),
                     mouseX, mouseY);
