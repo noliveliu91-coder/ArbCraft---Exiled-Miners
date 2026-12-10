@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "arbcraftexiledminers:tungsten_ingot",
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 3, "max": 6 } }] }
+      ]
+    },
+    {
+      "rolls": { "min": 3, "max": 5 },
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:gold_block", "weight": 3 },
+        { "type": "minecraft:item", "name": "minecraft:diamond", "weight": 3,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }] },
+        { "type": "minecraft:item", "name": "minecraft:golden_apple", "weight": 2 },
+        { "type": "minecraft:item", "name": "arbcraftexiledminers:enkelejd_gemstone", "weight": 1 }
+      ]
+    }
+  ]
+}

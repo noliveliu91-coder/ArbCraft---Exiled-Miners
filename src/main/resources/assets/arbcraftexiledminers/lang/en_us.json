@@ -89,5 +89,6 @@
   "arbcraftexiledminers.bench.upgrade.tungsten_core.effect": "+%s to Unbreaking, up to III",
 
   "entity.arbcraftexiledminers.pyramid_guardian": "Guardian of Khufu",
-  "entity.arbcraftexiledminers.pyramid_guardian.enraged": "Guardian of Khufu — Enraged"
+  "entity.arbcraftexiledminers.pyramid_guardian.enraged": "Guardian of Khufu — Wrath of the Tomb",
+  "entity.arbcraftexiledminers.pyramid_guardian.fury": "Guardian of Khufu — Pharaoh’s Fury"
 }

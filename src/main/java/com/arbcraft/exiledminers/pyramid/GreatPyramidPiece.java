@@ -17,8 +17,8 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 final class GreatPyramidPiece extends StructurePiece {
-    static final int FOUNDATION_DEPTH = 8;
-    static final int HEIGHT = 31;
+    private static final int FOUNDATION_DEPTH = 8;
+    private static final int HEIGHT = 31;
     private static final int HALF_BASE = 24;
     private static final int RAMP_END = -28;
     private static final int CHAMBER_FLOOR = 8;
@@ -31,18 +31,25 @@ final class GreatPyramidPiece extends StructurePiece {
     private static final BlockState CHISELED = Blocks.CHISELED_SANDSTONE.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private final BlockPos origin;
+    private final boolean expanded;
 
     GreatPyramidPiece(BlockPos origin) {
         super(PyramidContent.PIECE.get(), 0, new BoundingBox(
-                origin.getX() - HALF_BASE, origin.getY() - FOUNDATION_DEPTH, origin.getZ() + RAMP_END,
-                origin.getX() + HALF_BASE, origin.getY() + HEIGHT - 1, origin.getZ() + HALF_BASE));
+                origin.getX() - PyramidDungeonLayout.HALF_BASE, origin.getY() - PyramidDungeonLayout.FOUNDATION_DEPTH,
+                origin.getZ() + PyramidDungeonLayout.RAMP_END, origin.getX() + PyramidDungeonLayout.HALF_BASE,
+                origin.getY() + PyramidDungeonLayout.HEIGHT - 1, origin.getZ() + PyramidDungeonLayout.HALF_BASE));
         this.origin = origin;
+        expanded = true;
     }
 
     GreatPyramidPiece(CompoundTag tag) {
         super(PyramidContent.PIECE.get(), tag);
         BoundingBox box = getBoundingBox();
-        origin = new BlockPos(box.minX() + HALF_BASE, box.minY() + FOUNDATION_DEPTH, box.minZ() - RAMP_END);
+        expanded = box.maxX() - box.minX() == PyramidDungeonLayout.HALF_BASE * 2;
+        origin = expanded
+                ? new BlockPos(box.minX() + PyramidDungeonLayout.HALF_BASE, box.minY() + PyramidDungeonLayout.FOUNDATION_DEPTH,
+                        box.minZ() - PyramidDungeonLayout.RAMP_END)
+                : new BlockPos(box.minX() + HALF_BASE, box.minY() + FOUNDATION_DEPTH, box.minZ() - RAMP_END);
     }
 
     @Override
@@ -62,7 +69,7 @@ final class GreatPyramidPiece extends StructurePiece {
                 for (int y = Math.max(piece.minY(), chunkBox.minY()); y <= Math.min(piece.maxY(), chunkBox.maxY()); y++) {
                     pos.set(x, y, z);
                     int localY = y - origin.getY();
-                    BlockState state = blockAt(localX, localY, localZ);
+                    BlockState state = expanded ? PyramidDungeonLayout.blockAt(localX, localY, localZ) : blockAt(localX, localY, localZ);
                     if (state != null && (localY >= 0 || level.getBlockState(pos).canBeReplaced())) {
                         level.setBlock(pos, state, Block.UPDATE_CLIENTS);
                     }
@@ -70,12 +77,15 @@ final class GreatPyramidPiece extends StructurePiece {
             }
         }
 
-        BlockPos guardPos = origin.offset(0, CHAMBER_FLOOR + 2, 8);
+        if (expanded) {
+            PyramidDungeonLayout.populate(level, origin, chunkBox, random);
+        }
+        BlockPos guardPos = expanded ? origin.offset(PyramidDungeonLayout.GUARDIAN) : origin.offset(0, CHAMBER_FLOOR + 2, 8);
         if (chunkBox.isInside(guardPos)) {
             PyramidGuardian guardian = PyramidContent.GUARDIAN.get().create(level.getLevel());
             if (guardian != null) {
                 guardian.moveTo(guardPos.getX() + 0.5, guardPos.getY(), guardPos.getZ() + 0.5, 180, 0);
-                guardian.prepareEncounter(origin.offset(0, CHAMBER_FLOOR + 1, 6));
+                guardian.prepareEncounter(expanded ? origin.offset(PyramidDungeonLayout.ARENA) : origin.offset(0, CHAMBER_FLOOR + 1, 6));
                 level.addFreshEntity(guardian);
             }
         }

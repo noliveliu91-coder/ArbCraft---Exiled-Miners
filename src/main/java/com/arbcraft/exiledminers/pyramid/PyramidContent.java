@@ -20,7 +20,7 @@ public final class PyramidContent {
 
     public static final DeferredHolder<EntityType<?>, EntityType<PyramidGuardian>> GUARDIAN = ENTITIES.register(
             "pyramid_guardian", () -> EntityType.Builder.of(PyramidGuardian::new, MobCategory.MONSTER)
-                    .sized(0.7F, 2.0F).clientTrackingRange(8).build(MOD_ID + ":pyramid_guardian"));
+                    .sized(0.8F, 2.3F).clientTrackingRange(8).build(MOD_ID + ":pyramid_guardian"));
     static final DeferredHolder<StructureType<?>, StructureType<GreatPyramidStructure>> STRUCTURE = STRUCTURES.register(
             "great_pyramid", () -> () -> GreatPyramidStructure.CODEC);
     static final DeferredHolder<StructurePieceType, StructurePieceType> PIECE = PIECES.register(

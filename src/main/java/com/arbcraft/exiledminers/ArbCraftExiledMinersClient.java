@@ -85,6 +85,11 @@ public class ArbCraftExiledMinersClient {
     }
 
     @SubscribeEvent
+    static void registerEntityLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(PyramidGuardianRenderer.HEADDRESS, PyramidGuardianRenderer::headdressLayerDefinition);
+    }
+
+    @SubscribeEvent
     static void showUpgrades(ItemTooltipEvent event) {
         BenchUpgrade.appendTooltip(event.getItemStack(), event.getToolTip());
     }
