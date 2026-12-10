@@ -31,9 +31,9 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 public enum BenchUpgrade {
-    SHARPEN(1, () -> Items.COPPER_INGOT, () -> Items.REDSTONE, Effect.DAMAGE, 1.0F),
+    SHARPEN(1, () -> Items.COPPER_INGOT, () -> Items.REDSTONE, Effect.DAMAGE, 0.1F),
     TEMPER(1, () -> Items.COPPER_INGOT, () -> Items.WATER_BUCKET, Effect.DURABILITY, 15.0F),
-    HEAT_TREAT(2, () -> Items.IRON_INGOT, () -> Items.LAVA_BUCKET, Effect.DAMAGE, 1.0F),
+    HEAT_TREAT(2, () -> Items.IRON_INGOT, () -> Items.LAVA_BUCKET, Effect.DAMAGE, 0.2F),
     PROSPECT(2, () -> Items.GOLD_INGOT, () -> Items.LAPIS_LAZULI, Effect.FORTUNE, 1.0F),
     BOLIN_EDGE(3, WorkshopContent.BOLIN, () -> Items.DIAMOND, Effect.DAMAGE, 2.0F),
     KILAN_POLISH(3, WorkshopContent.KILAN, () -> Items.REDSTONE, Effect.MINING_SPEED, 20.0F),
